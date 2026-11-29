@@ -1,0 +1,48 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Development/Changelog/2026-11-29" />
+
+# 2026-11-29 · 加载遮罩布局配置与圆角选项文案
+
+## 新增
+
+- **LoadingOverlay** 新增 `layout` 属性：`block` 为默认块级布局，`inline` 使用内部封装的行内 Flex 布局，随内容宽度收缩。使用方无需重复编写布局类名。
+- 遮罩始终覆盖 LoadingOverlay 外层容器，并相对于该容器居中。对于按内容宽度展示的卡片、表格等，可选择 `layout="inline"`，避免外层占满整行而造成加载提示相对于内容偏右。
+
+```tsx
+// 默认块级布局，覆盖可用行宽。
+<LoadingOverlay loading={loading}>
+  <Content />
+</LoadingOverlay>
+
+// 随内容宽度收缩。
+<LoadingOverlay loading={loading} layout="inline">
+  <Content />
+</LoadingOverlay>
+```
+
+## 改进
+
+- 补充 LoadingOverlay 的属性及布局注释，明确 `type` 仅控制动画样式，`page` 不代表全屏遮罩。
+- 布局通过纯 CSS 实现，保留简单包裹 API、内容持续挂载及加载时的 `inert` 交互禁用行为。
+- **RADIUS_OPTIONS** 将 `0.625` 对应的展示文案从 `Default` 改为 `0.625`；偏好设置示例统一显示具体 rem 数值，移除依赖旧文案的默认项判断。实际默认圆角仍为 `0.625rem`。
+
+## Storybook
+
+- LoadingOverlay Controls 新增 `layout` 选择，补充 `className`、`style` 与覆盖范围的说明。
+- 新增 **Inline Content** 文件卡片示例，展示紧凑内容的加载遮罩；通过 Controls 切换加载状态可查看内容恢复交互后的效果。
+
+## 使用说明
+
+- `layout` 选择外层布局，不会自动继承或测量任意子元素的尺寸。使用百分比宽度时，应将宽度设置在 LoadingOverlay 的 `style` 上，让内容填满该容器。
+- 默认值为 `block`，已有块级使用方式无需额外配置；需要随内容收缩的场景应显式传入 `layout="inline"`。
+
+## 验证
+
+- UI 包 TypeScript 类型检查及本次修改文件的 ESLint 检查通过。
+- 本次未运行浏览器交互测试或生产构建。
+
+## 发布说明
+
+- 当前组件包版本仍为 **0.0.5**，本次尚未调整版本号。
+- 状态为 **待提交 / 待发布 / 待部署**；本次尚未执行代码提交、npm 发布或线上部署。

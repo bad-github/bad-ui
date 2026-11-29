@@ -25,6 +25,7 @@ const meta = {
   component: LoadingOverlay,
   args: {
     loading: true,
+    layout: 'block',
     type: 'area',
     size: 'default',
     text: '正在加载…',
@@ -33,6 +34,11 @@ const meta = {
   },
   argTypes: {
     loading: { control: 'boolean', description: '显示遮罩，同时禁用内容区域的鼠标和键盘交互。' },
+    layout: {
+      control: 'select',
+      options: ['block', 'inline'],
+      description: 'block 占满可用行宽；inline 跟随内容宽度。布局样式由组件内部处理。',
+    },
     type: {
       control: 'select',
       options: ['area', 'component', 'page'],
@@ -42,7 +48,8 @@ const meta = {
     text: { control: 'text', description: '加载提示，支持 ReactNode。' },
     showText: { control: 'boolean', description: '是否显示提示文字。' },
     children: { control: false },
-    style: { control: false },
+    className: { control: 'text', description: '覆盖容器的自定义类名；常规布局通过 layout 属性选择。' },
+    style: { control: false, description: '覆盖容器的尺寸；百分比宽度设置在外层，内部内容填满容器。' },
   },
   decorators: [
     (Story) => (
@@ -55,7 +62,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '覆盖内容区域的加载遮罩。加载时通过 inert 禁用内容的点击与键盘聚焦，子组件保持挂载；加载提示位于禁用区域之外。type 仅选择动画，page 不代表全屏遮罩。Loading 可单独用于非阻塞加载提示。',
+          '遮罩覆盖 LoadingOverlay 外层容器，加载提示相对于该容器居中。通过 layout 选择占满整行或跟随内容，style 可指定宽度，子内容应填满外层。加载时通过 inert 禁用内容的点击与键盘聚焦，子组件保持挂载；加载提示位于禁用区域之外。type 仅选择动画，page 不代表全屏遮罩。Loading 可单独用于非阻塞加载提示。',
       },
     },
   },
@@ -65,6 +72,29 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const Idle: Story = { args: { loading: false } };
+
+export const InlineContent: Story = {
+  args: {
+    layout: 'inline',
+    type: 'component',
+    text: '正在同步…',
+    children: (
+      <div className="flex flex-col gap-3 rounded-lg border bg-card p-6 text-card-foreground">
+        <p className="font-medium">design-tokens.json</p>
+        <p className="text-sm text-muted-foreground">128 个设计变量 · 等待同步</p>
+        <Button variant="outline">查看文件</Button>
+      </div>
+    ),
+  },
+  parameters: {
+    docs: {
+      description: {
+        story: '紧凑文件卡片使用 layout="inline"，覆盖范围随内容宽度收缩。通过 Controls 切换 loading，查看内容恢复交互后的状态。',
+      },
+    },
+  },
+};
+
 export const WithoutText: Story = { args: { showText: false } };
 export const CustomText: Story = {
   args: { text: <span>正在同步，请稍候…</span> },

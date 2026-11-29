@@ -92,9 +92,9 @@ function PreferenceControls({ only }: { only?: PreferenceDimension }) {
               {!RADIUS_OPTIONS.some(({ value }) => value === radius) && (
                 <NativeSelectOption value={radius}>{radius}rem（自定义）</NativeSelectOption>
               )}
-              {RADIUS_OPTIONS.map(({ value, label }) => (
+              {RADIUS_OPTIONS.map(({ value }) => (
                 <NativeSelectOption key={value} value={value}>
-                  {value}rem{label === 'Default' ? '（默认）' : ''}
+                  {value}rem
                 </NativeSelectOption>
               ))}
             </NativeSelect>

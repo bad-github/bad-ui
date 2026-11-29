@@ -5,10 +5,16 @@ import { cn } from 'cn';
 import { useConfig } from '../../providers/config-provider';
 
 type TProps = {
+  /** 显示遮罩并禁用内容交互；内容始终保持挂载。 */
   loading?: boolean;
   children: React.ReactNode;
+  /** block 占满可用行宽；inline 跟随内容宽度。默认 block，遮罩始终相对于该容器居中。 */
+  layout?: 'block' | 'inline';
+  /** 自定义覆盖容器的样式；常规布局优先通过 layout 选择。 */
   className?: string;
+  /** 实际覆盖容器的尺寸；百分比宽度应设置在这里，子内容再填满容器。 */
   style?: React.CSSProperties;
+  /** 仅选择加载动画，page 不会将遮罩变成全屏。 */
   type?: 'page' | 'component' | 'area';
   text?: React.ReactNode;
   showText?: boolean;
@@ -84,21 +90,35 @@ const Loading = (props: TLoadingProps) => {
   );
 };
 
+/**
+ * 外层负责布局和遮罩定位，默认保持块级布局。
+ * layout 在内部选择块级或随内容收缩的布局，使用方无需重复编写布局类名。
+ * 百分比宽度仍设置在外层 style 上，不会自动继承子元素的宽度。
+ * 子内容应填满外层，使内容与遮罩共用同一边界，无需测量或监听 DOM。
+ */
 const LoadingOverlay = (props: TProps) => {
-  const { className, style, loading = false, children, text, type = 'area', showText = true, size = 'default' } = props;
+  const {
+    className,
+    style,
+    loading = false,
+    layout = 'block',
+    children,
+    text,
+    type = 'area',
+    showText = true,
+    size = 'default',
+  } = props;
 
   return (
-    <div className={cn('relative', className)} style={style}>
-      {/*
-       * 保持内容挂载，避免切换 loading 时丢失子组件状态。
-       * inert 在加载时统一禁用内容的鼠标点击和键盘聚焦（包括 Tab 导航），
-       * 并将内容移出无障碍树；aria-busy 标记该区域正在更新。
-       * contents 不生成额外的布局盒，尽量保持原有布局。
-       */}
+    <div
+      className={cn('relative', layout === 'inline' ? 'inline-flex max-w-full flex-col align-top' : 'block', className)}
+      style={style}
+    >
+      {/* 内容始终挂载；contents 保留布局，inert 在加载时禁用鼠标、键盘交互。 */}
       <div className="contents" inert={loading} aria-busy={loading}>
         {children}
       </div>
-      {/* 加载提示放在 inert 和 aria-busy 区域之外，避免被禁用或延迟播报。 */}
+      {/* 遮罩覆盖外层并居中；与内容同级，避免加载提示受 inert 和 aria-busy 影响。 */}
       {loading && (
         <div className="pointer-events-auto absolute inset-0 z-50 flex items-center justify-center bg-background/70 select-none">
           <Loading type={type} text={text} showText={showText} size={size} />
