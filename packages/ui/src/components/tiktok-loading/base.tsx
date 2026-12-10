@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
+import { cn } from 'cn';
 import { useConfig } from '../../providers/config-provider';
 import { SvgLoading } from './svg-loading';
 import { HtmlLoading } from './html-loading';
@@ -23,6 +24,7 @@ export function Base({
   message: messageProp,
   messageClassName,
   messageStyle,
+  className,
   style,
   ...props
 }: TiktokLoadingProps) {
@@ -53,11 +55,12 @@ export function Base({
       aria-live="polite"
       aria-label={configProvider.locale.tiktokLoading.label}
       {...props}
-      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, ...style }}
+      className={cn('text-xs', className)}
+      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.25rem', ...style }}
     >
       <Renderer {...config} />
       {message != null && message !== '' && message !== false && (
-        <p className={messageClassName} style={{ fontSize: '12px', color: 'var(--muted-foreground)', ...messageStyle }}>
+        <p className={messageClassName} style={{ color: 'var(--muted-foreground)', ...messageStyle }}>
           {message}
         </p>
       )}

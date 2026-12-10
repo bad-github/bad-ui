@@ -1,3 +1,4 @@
+import { RootFontSizePreview } from '../../../.storybook/components/root-font-size-preview';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useId, useState } from 'react';
 import { expect } from 'storybook/test';
@@ -44,7 +45,7 @@ const meta = {
       options: ['area', 'component', 'page'],
       description: '加载动画样式，不改变遮罩定位范围。',
     },
-    size: { control: 'select', options: ['xs', 'sm', 'default'], description: '加载指示器尺寸。' },
+    size: { control: 'select', options: ['xs', 'sm', 'default', 'lg', 'xl'], description: '加载指示器尺寸。' },
     text: { control: 'text', description: '加载提示，支持 ReactNode。' },
     showText: { control: 'boolean', description: '是否显示提示文字。' },
     children: { control: false },
@@ -120,13 +121,38 @@ export const Sizes: Story = {
         <section key={type} className="flex flex-col gap-4" aria-label={`${type} 尺寸`}>
           <h3 className="text-sm font-medium">{type}</h3>
           <div className="flex flex-wrap items-center gap-6">
-            {(['xs', 'sm', 'default'] as const).map((size) => (
+            {(['xs', 'sm', 'default', 'lg', 'xl'] as const).map((size) => (
               <Loading key={size} type={type} size={size} text={size} />
             ))}
           </div>
         </section>
       ))}
     </div>
+  ),
+};
+
+export const FontSizeScaling: Story = {
+  name: 'Root Font Size Scaling',
+  parameters: {
+    docs: {
+      description: {
+        story: '点击 Root 16px / Root 32px，修改预览文档的 HTML 根字号，验证图形、文字和间距是否整体放大两倍。离开示例时恢复原根字号。请保持预览缩放为 100%。',
+      },
+    },
+  },
+  render: (args) => (
+    <RootFontSizePreview>
+      {(['area', 'component', 'page'] as const).map((type) => (
+        <section key={type} className="flex flex-col gap-4" aria-label={`${type} rem scaling`}>
+          <h3 className="text-sm font-medium">{type.toUpperCase()}</h3>
+          <LoadingOverlay {...args} type={type} style={{ ...args.style, width: '100%' }}>
+            <div className="flex h-48 items-end justify-center rounded-lg border bg-card p-4">
+              <span className="text-xs text-muted-foreground">Content area</span>
+            </div>
+          </LoadingOverlay>
+        </section>
+      ))}
+    </RootFontSizePreview>
   ),
 };
 

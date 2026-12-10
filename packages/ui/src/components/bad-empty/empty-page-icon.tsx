@@ -6,8 +6,8 @@ export const EmptyPageIcon = memo(({className, ...props}: SvgProps) => {
   const gradientId = useId();
   return (
     <svg
-      width="75px"
-      height="80px"
+      width="4.6875rem"
+      height="5rem"
       viewBox="0 0 75 80"
       version="1.1"
       xmlns="http://www.w3.org/2000/svg"

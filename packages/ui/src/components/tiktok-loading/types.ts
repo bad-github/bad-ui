@@ -1,7 +1,7 @@
 import type {CSSProperties, HTMLAttributes, ReactNode, RefObject} from 'react';
 
 /**
- * 双球动画配置；半径和位移使用同一套画布坐标，最终显示尺寸由 size 等比缩放。
+ * 双球动画配置；半径和位移使用同一套画布坐标，最终显示尺寸随根字号和 size 等比缩放（以 16px 根字号为基准）。
  * 其余 div 属性（如 id、aria-label、事件处理函数）透传给外层容器。
  */
 export interface TiktokLoadingProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
@@ -33,11 +33,11 @@ export interface TiktokLoadingProps extends Omit<HTMLAttributes<HTMLDivElement>,
   message?: ReactNode;
   /** 下方文字容器 p 的 CSS 类名。 */
   messageClassName?: string;
-  /** 下方文字容器 p 的内联样式，可覆盖默认的 12px 字号和 muted-foreground 颜色。 */
+  /** 下方文字容器 p 的内联样式，可单独覆盖继承的组件字号和 muted-foreground 颜色。 */
   messageStyle?: CSSProperties;
-  /** 外层 div 的 CSS 类名，不直接作用于内部圆球。 */
+  /** 外层 div 的 CSS 类名，动画与间距使用 rem 跟随根字号缩放。 */
   className?: string;
-  /** 外层 div 的内联样式，可覆盖默认的纵向居中排列。 */
+  /** 外层 div 的内联样式，可覆盖默认的纵向居中排列；fontSize 仅调整文字，不缩放动画。 */
   style?: CSSProperties;
 }
 

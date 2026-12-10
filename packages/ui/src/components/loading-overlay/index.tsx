@@ -12,22 +12,26 @@ type TProps = {
   layout?: 'block' | 'inline';
   /** 自定义覆盖容器的样式；常规布局优先通过 layout 选择。 */
   className?: string;
-  /** 实际覆盖容器的尺寸；百分比宽度应设置在这里，子内容再填满容器。 */
+  /** 覆盖容器的尺寸；百分比宽度设置在这里，加载提示使用 rem 跟随根字号缩放。 */
   style?: React.CSSProperties;
   /** 仅选择加载动画，page 不会将遮罩变成全屏。 */
   type?: 'page' | 'component' | 'area';
   text?: React.ReactNode;
   showText?: boolean;
-  size?: 'default' | 'sm' | 'xs';
+  /** 根字号 16px 时 xs/sm/default/lg/xl 对应 16/24/32/48/64px。 */
+  size?: 'default' | 'sm' | 'xs' | 'lg' | 'xl';
 };
 
-type TLoadingProps = Pick<TProps, 'type' | 'text' | 'showText' | 'size'>;
+type TLoadingProps = Pick<TProps, 'type' | 'text' | 'showText' | 'size' | 'className' | 'style'>;
 type TSizeProps = Pick<TProps, 'size'>;
 
+// 图形使用 rem，随根字号等比缩放。
 const SizeMap = {
   xs: 'size-4',
   sm: 'size-6',
   default: 'size-8',
+  lg: 'size-12',
+  xl: 'size-16',
 };
 
 const LoadingComponent = ({ size = 'default' }: TSizeProps) => {
@@ -79,11 +83,14 @@ const LoadingPage = ({ size = 'default' }: TSizeProps) => {
 
 const Loading = (props: TLoadingProps) => {
   const config = useConfig();
-  const { type = 'area', text = config.locale.loading.text, showText = true, size } = props;
+  const { type = 'area', text = config.locale.loading.text, showText = true, size, className, style } = props;
   const Component = type === 'page' ? LoadingPage : type === 'component' ? LoadingComponent : LoadingArea;
 
   return (
-    <div className="inline-flex flex-col items-center gap-2 text-xs text-muted-foreground">
+    <div
+      className={cn('inline-flex flex-col items-center gap-2 text-xs text-muted-foreground', className)}
+      style={style}
+    >
       <Component size={size} />
       {showText && text}
     </div>

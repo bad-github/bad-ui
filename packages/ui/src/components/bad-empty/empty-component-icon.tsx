@@ -7,8 +7,8 @@ export const EmptyComponentIcon = memo(({className, ...props}: SvgProps) => {
     <svg
       xmlns="http://www.w3.org/2000/svg"
       xmlnsXlink="http://www.w3.org/1999/xlink"
-      width="40px"
-      height="36px"
+      width="2.5rem"
+      height="2.25rem"
       viewBox="0 0 40 36"
       version="1.1"
       className={className}

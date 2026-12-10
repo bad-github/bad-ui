@@ -17,6 +17,7 @@ function BadEmpty({ type = 'component', text, className, ...props }: BadEmptyPro
   return (
     // 透传容器属性，方便使用方设置布局、style 和 aria 属性，无需再套一层容器。
     <div
+      // 插图和间距使用 rem，随根字号等比缩放。
       className={cn('flex flex-col items-center gap-2 text-center text-xs text-muted-foreground', className)}
       {...props}
     >

@@ -1,3 +1,4 @@
+import { RootFontSizePreview } from '../../../.storybook/components/root-font-size-preview';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect } from 'storybook/test';
@@ -108,6 +109,27 @@ export const Durations: Story = {
         <TiktokLoading {...args} key={durationMs} durationMs={durationMs} message={`${durationMs} ms`} />
       ))}
     </div>
+  ),
+};
+
+export const FontSizeScaling: Story = {
+  name: 'Root Font Size Scaling',
+  parameters: {
+    docs: {
+      description: {
+        story: '点击 Root 16px / Root 32px，修改预览文档的 HTML 根字号，验证图形、文字和间距是否整体放大两倍。离开示例时恢复原根字号。请保持预览缩放为 100%。',
+      },
+    },
+  },
+  render: (args) => (
+    <RootFontSizePreview>
+      {(['svg', 'html'] as const).map((type) => (
+        <section key={type} className="flex flex-col gap-4" aria-label={`${type} rem scaling`}>
+          <h3 className="text-sm font-medium">{type.toUpperCase()}</h3>
+          <TiktokLoading {...args} type={type} style={args.style} />
+        </section>
+      ))}
+    </RootFontSizePreview>
   ),
 };
 

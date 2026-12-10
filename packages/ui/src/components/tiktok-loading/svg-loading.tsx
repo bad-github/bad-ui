@@ -28,12 +28,12 @@ export function SvgLoading(config: LoadingRendererProps) {
   }, []);
   useLoadingAnimation(config, draw);
 
-  // viewBox 保持原始坐标，实际宽高乘以 size 的缩放系数。
+  // 以 16px 根字号为基准转为 rem；viewBox 保持原始坐标，动画随根字号等比缩放。
   return (
     <svg
       aria-hidden="true"
       viewBox={`0 0 ${width} ${height}`}
-      style={{width: width * scale, height: height * scale, overflow: 'visible'}}
+      style={{width: `${width * scale / 16}rem`, height: `${height * scale / 16}rem`, overflow: 'visible'}}
     >
       <defs>
         <clipPath id={clipId}>
