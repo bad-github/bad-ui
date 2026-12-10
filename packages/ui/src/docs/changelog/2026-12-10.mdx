@@ -1,0 +1,70 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Development/Changelog/2026-12-10" />
+
+# 2026-12-10 · v0.0.6 · rem 大屏适配与上游组件升级说明
+
+## 适配范围
+
+- 本次面向通过调整 HTML 根字号实现整体缩放的大屏项目，尺寸统一跟随 rem；不根据屏幕宽度自动修改根字号，适配比例由使用方控制。
+- 以根字号 `16px` 为基准保留原有默认尺寸。修改组件自身 `fontSize` 不再作为图形整体缩放入口。
+- Storybook 的预览缩放不等于修改根字号，不能用于判断固定 px 是否已完成 rem 适配。
+
+## 修复与改进
+
+- **BadEmpty**：两种插图的外部宽高从固定 px 改为 rem。根字号为 `16px` 时，component 插图仍为 `40×36px`，page 插图仍为 `75×80px`；内部 SVG 坐标保持不变，随 viewBox 缩放。
+- **TiktokLoading**：SVG 外部宽高、HTML 圆球尺寸及动画位移统一换算为 rem，文字默认使用 `text-xs`，间距为 `0.25rem`。两种渲染模式均支持根字号缩放；原有 `size` 仍只选择动画倍率，不额外缩放文字。
+- **LoadingOverlay / Loading**：图形和间距使用 rem；新增 `lg`、`xl` 档位。根字号为 `16px` 时，`xs / sm / default / lg / xl` 的单个图形尺寸分别为 `16 / 24 / 32 / 48 / 64px`。Loading 支持通过 `className`、`style` 自定义外观；遮罩定位和 inert 行为保留。
+- **自定义滚动条**：`--bad-scrollbar-size` 从 `8px` 改为 `0.5rem`，`--bad-scrollbar-border-width` 从 `1px` 改为 `0.0625rem`。胶囊圆角保留 `9999px`。不支持 WebKit 滚动条伪元素的浏览器仍使用 `scrollbar-width: thin`，该回退宽度由浏览器决定，不保证随 rem 等比变化。
+- **BadTooltip**：箭头的 `2px` 偏移和圆角改为 `0.125rem`。
+- **BadTooltip / InputPopover**：默认弹层间距改为 `0.25rem`。Base UI 定位 API 使用像素，因此通过定位回调读取当前根字号并换算；仅改变默认值，显式传入的 `sideOffset` 数值及函数仍沿用原有像素语义。换算逻辑位于 `src/lib/popup-offset.ts`。
+
+## Switch 本地补丁
+
+此次基础组件仅修改 **Switch**，其他 shadcn 基础组件暂不修改。
+
+- 上游 `base-nova` 实现的轨道使用 `32×18.4px` / `24×14px`，滑块使用 rem，选中位移又减去固定 `2px`。根字号增大时，轨道不变、滑块变大，导致比例和位移失衡。
+- 本地将 default 轨道改为 `2rem × 1.15rem`，sm 轨道改为 `1.5rem × 0.875rem`；透明边框改为 `0.0625rem`，选中位移改为 `calc(100% - 0.125rem)`，使轨道、滑块、边框及位移按同一比例变化。
+- `src/components/switch.tsx` 已注明原始问题和 `TODO(upstream)`。升级时需保留此补丁，直到确认官方已提供等价修复；不能直接覆盖后视为问题已解决。
+- 2026-12-10 通过 `shadcn@latest` CLI（4.24.1）读取的 `registry/base-nova/ui/switch.tsx` 仍包含上述 px/rem 混用。CLI 版本仅为本次核对记录，不代表所有风格或未来版本的状态。
+- 历史参考：[PR #1891：Switch 宽度改用 rem](https://github.com/shadcn-ui/ui/pull/1891)，2023 年已合并，针对当时实现；[PR #7930：使用 CSS 变量统一尺寸与位移](https://github.com/shadcn-ui/ui/pull/7930)，本次查看仍为 Open。二者均不能作为当前 base-nova 已修复的依据。
+
+## shadcn 基础组件已知局限
+
+以下为本次本地源码筛查结果，**尚未修改，也未逐项完成浏览器复现**。多数影响局部比例，不代表整个组件无法随 rem 放大；后续升级时按实际风格核对，不应只按组件名称批量替换单位。
+
+| 组件 / 文件 | 当前局限 | 升级时核对内容 |
+| --- | --- | --- |
+| Tabs：`src/components/tabs.tsx` | 内边距 `3px`、高度计算减 `1px`、横向指示线偏移 `-5px` | 根字号变化后触发项与指示线的间距、位置是否协调 |
+| Menubar：`src/components/menubar.tsx` | 外层内边距 `3px`、按钮上下内边距 `2px` | 外框与菜单按钮的留白是否同步缩放 |
+| DropdownMenu：`src/components/dropdown-menu.tsx` | 子菜单最小宽度 `96px` | 最小宽度是否改为 rem；内容增长是否仍能撑开，不应将最小宽度误判为固定宽度 |
+| Tooltip：`src/components/tooltip.tsx` | 箭头偏移、圆角仍含 `2px` | 原始 Tooltip 与自定义 BadTooltip 的实现差异；本次仅修复后者 |
+| Checkbox、Questionnaire | 选择标记圆角固定 `4px`，主体尺寸已使用 rem | 圆角比例；不应误报为主体尺寸未缩放 |
+| Button、Select、NativeSelect、Toggle、ToggleGroup | 部分圆角使用 `min(..., 10px/12px)` 上限；InputGroup 也包含 px 圆角减值 | 区分有意限制圆角与缩放缺陷，结合主题圆角和根字号实测 |
+| Popover、Tooltip、Select、Combobox、DropdownMenu、ContextMenu、HoverCard、NavigationMenu 等定位组件 | 部分默认 sideOffset / alignOffset 使用像素数值 | 触发器与弹层距离是否需要随根字号变化；遵守底层像素 API，不直接将 rem 字符串传给数值参数 |
+| Sidebar | 宽度补偿和拖动指示线仍含 `2px` | 区分边框补偿与主体宽度；折叠状态下检查对齐 |
+
+普通细边框、焦点环、SVG 内部坐标、运行时测量所得像素值不在本次批量替换范围内。Chart 的 `initialDimension` 只是初始尺寸，不能据此认定响应式图表被锁定为固定宽高；业务图表配置需另行检查。
+
+## Storybook 与验证
+
+- TiktokLoading、LoadingOverlay 提供 **Root Font Size Scaling** 示例，Switch 新增同名示例；导航名称使用英文。
+- 示例通过共享 `RootFontSizePreview` 切换当前预览文档的 HTML 根字号 `16px / 32px`，离开示例时恢复原来的根字号。
+- UI 包 TypeScript 类型检查、ESLint 和组件包生产构建通过；构建出现 Recharts 依赖循环引用警告，未阻断产物生成。
+- Chromium 实测：BadEmpty component 插图从 `40×36px` 变为 `80×72px`；TiktokLoading 的 SVG、HTML 外部尺寸同步翻倍；LoadingOverlay 三种动画从 `32×32px` 变为 `64×64px`，提示字号从 `12px` 变为 `24px`。
+- Switch 的 default / sm、开启 / 关闭两态尺寸和位移均随根字号翻倍，滑块未溢出，空格键切换正常。
+- 自定义滚动条宽度从 `8px` 变为 `16px`；浮层默认偏移回调从 `4px` 变为 `8px`，浏览器实际浮层位置存在亚像素取整差异。
+- 本次未运行完整 Storybook 测试集或 Storybook 生产构建；浏览器验证为上述定向场景。
+
+## 后续升级核对
+
+1. 以项目 `components.json` 中的 **base-nova** 为准，通过 shadcn CLI 查看官方源码及更新差异，避免拿其他风格作对照。
+2. 先检查 Switch 的轨道、透明边框、滑块及位移是否统一缩放；官方修复后再同步实现，验证通过后移除本地补丁和 TODO。
+3. 对照上表核对剩余局限；未经验证，不因官方更新或历史 PR 已合并就标记为解决。
+4. 保持预览缩放为 100%，切换 HTML 根字号 `16px / 32px`，检查默认外观、整体比例、弹层定位和溢出。Switch 必须覆盖两种尺寸及开关两态。
+5. 更新后保留 BadTooltip、InputPopover 的自定义配置能力和显式偏移语义；不要将基础组件更新误覆盖到自定义封装。
+
+## 发布说明
+
+- 组件包版本由 **0.0.5** 更新为 **0.0.6**。
+- 本条记录不代表 npm 已发布或 Storybook 已部署；npm 状态为 **待发布**，Storybook 线上部署结果尚未核实。

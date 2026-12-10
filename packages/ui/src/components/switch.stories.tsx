@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useId, useState } from 'react';
 import { expect } from 'storybook/test';
 import { shouldRunInteractions } from '../../.storybook/testing/interaction-mode';
+import { RootFontSizePreview } from '../../.storybook/components/root-font-size-preview';
 import { Switch } from './switch';
 import { Field, FieldLabel, FieldDescription, FieldError, FieldGroup } from './field';
 function Example({
@@ -80,3 +81,21 @@ export const Small: Story = { args: { size: 'sm' } };
 export const Disabled: Story = { args: { disabled: true } };
 export const DisabledChecked: Story = { args: { disabled: true, initial: true } };
 export const Invalid: Story = { args: { invalid: true } };
+
+export const RootFontSizeScaling: Story = {
+  name: 'Root Font Size Scaling',
+  parameters: {
+    docs: { description: { story: '切换 HTML 根字号 16px / 32px，检查两种尺寸的轨道、滑块和位移同步缩放。覆盖开启和关闭状态，离开示例时恢复根字号。' } },
+  },
+  render: (args) => (
+    <RootFontSizePreview>
+      {(['default', 'sm'] as const).map((size) => (
+        <section key={size} className="flex flex-col gap-4" aria-label={size}>
+          <h3 className="text-sm font-medium">{size}</h3>
+          <Example {...args} size={size} initial={false} />
+          <Example {...args} size={size} initial />
+        </section>
+      ))}
+    </RootFontSizePreview>
+  ),
+};

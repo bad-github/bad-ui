@@ -5,6 +5,7 @@ import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import { cn } from 'cn';
 import type { PopoverContent } from '../popover';
 import type { PopupContainer } from '../../providers/config-provider';
+import { defaultPopupSideOffset } from '../../lib/popup-offset';
 
 /**
  * 沿用现有 PopoverContent 的内容、定位和焦点属性，只额外增加 anchor。
@@ -39,7 +40,8 @@ export function InputPopoverContent({
   align = 'center',
   alignOffset = 0,
   side = 'bottom',
-  sideOffset = 4,
+  // 默认 0.25rem；调用方传入的数值或函数保持 Base UI 原有语义。
+  sideOffset = defaultPopupSideOffset,
   ...props
 }: InputPopoverContentProps) {
   return (

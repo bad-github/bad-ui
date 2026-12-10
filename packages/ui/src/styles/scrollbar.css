@@ -1,11 +1,11 @@
 /* 独立原生 CSS，无需 Tailwind 或组件库主题。变量可在 :root 或滚动容器上覆盖。 */
 :root {
-  --bad-scrollbar-size: 8px;
+  --bad-scrollbar-size: 0.5rem;
   --bad-scrollbar-track: transparent;
   --bad-scrollbar-thumb: #737373;
   --bad-scrollbar-thumb-hover: #525252;
   --bad-scrollbar-radius: 9999px;
-  --bad-scrollbar-border-width: 1px;
+  --bad-scrollbar-border-width: 0.0625rem;
 }
 
 ::-webkit-scrollbar {
