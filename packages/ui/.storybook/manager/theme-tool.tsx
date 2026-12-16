@@ -1,8 +1,8 @@
 // manager 的构建流程独立于 Vite 预览区，这里的 JSX 按经典模式编译。
 // 例如 <ManagerThemeTool /> 会变为 React.createElement(ManagerThemeTool)。
 // 因此必须显式导入 React 运行时变量，否则浏览器会报 React is not defined。
-// 即使按钮仅显示文字，没有使用任何图标库，JSX 仍然需要此导入。
 import * as React from 'react';
+import { Moon, Sun } from 'lucide-react';
 import { IconButton } from 'storybook/internal/components';
 import { addons, types, useStorybookApi } from 'storybook/manager-api';
 import { styled, useTheme } from 'storybook/theming';
@@ -14,9 +14,6 @@ const addonId = 'bad-ui/manager-theme';
 
 // 使用 manager 自带的样式工具定义伪类；提高优先级以覆盖 IconButton 默认 hover 配色。
 const ThemeToolButton = styled(IconButton)({
-  // 普通状态样式直接写在对象顶层；文字按钮需要比单个图标更宽的空间。
-  width: 'auto',
-  padding: '0 8px',
   boxShadow: 'none',
   backgroundColor: 'transparent',
   '&&:hover': {
@@ -55,8 +52,7 @@ function ManagerThemeTool() {
         api.setOptions({ theme: managerThemes[nextTheme] });
       }}
     >
-      {/* 文字显示当前主题；悬停提示和可访问名称说明点击后的切换目标。 */}
-      {isDark ? 'dark' : 'light'}
+      {isDark ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
     </ThemeToolButton>
   );
 }

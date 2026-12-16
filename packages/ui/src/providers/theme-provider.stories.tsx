@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor } from 'storybook/test';
 import { ThemeProvider, useTheme } from './theme-provider';
+import { isApplePlatform, parseThemeShortcut } from '../lib/theme-shortcut';
 import { Button } from '../components/button';
 import { Input } from '../components/input';
 import { prepareProviderEnvironment } from '../../.storybook/testing/provider-environment';
@@ -13,7 +14,8 @@ const storageKey = 'bad-ui:storybook:demo:theme';
 
 function ThemeControls() {
   // Hook 必须在对应 Provider 内调用；theme 是用户选择，可为 system。
-  const { theme, setTheme, toggleTheme } = useTheme();
+  const { theme, setTheme, toggleTheme, keyboardShortcut } = useTheme();
+  const shortcut = parseThemeShortcut(keyboardShortcut);
   return (
     <section aria-label="深浅主题演示" className="flex flex-col gap-4" style={{ maxWidth: 560, padding: 24 }}>
       <h2>深浅主题</h2>
@@ -25,8 +27,8 @@ function ThemeControls() {
         <Button variant="outline" onClick={toggleTheme}>切换深浅</Button>
       </div>
       <label htmlFor="theme-demo-input">快捷键输入保护示例</label>
-      <Input id="theme-demo-input" placeholder="在此输入 d 不会切换主题" />
-      <p>Keyboard Shortcut 示例启用 d 快捷键；其他示例仅通过按钮切换。</p>
+      <Input id="theme-demo-input" placeholder="在此输入或按快捷键不会切换主题" />
+      <p>{shortcut ? `切换主题快捷键：${shortcut.label}` : '主题快捷键已关闭'}</p>
     </section>
   );
 }
@@ -49,7 +51,7 @@ const meta = {
     children: { control: false, description: '需要读取主题的子树；本示例固定为演示面板。' },
     defaultTheme: { control: 'select', options: ['light', 'dark', 'system'], description: '没有有效保存值时使用，默认为 system。' },
     storageKey: { control: false, description: '保存主题的 localStorage 键；本示例固定为独立测试键。' },
-    keyboardShortcut: { control: 'text', description: '可选单键快捷键；在输入区域、组合键或重复按键时不触发。' },
+    keyboardShortcut: { control: 'text', description: '默认 mod+shift+l，Mac 使用 Command，Windows/Linux 使用 Control；空字符串关闭。输入区域、输入法组合或重复按键时不触发。' },
     disableTransitionOnChange: { control: 'boolean', description: '切换时短暂关闭全页 CSS transition，默认 true。' },
   },
   // beforeEach 在每个 story 挂载前执行；返回的函数由 Storybook 在卸载时清理现场。
@@ -105,20 +107,55 @@ export const SavedPreference: Story = {
 };
 
 export const KeyboardShortcut: Story = {
-  args: { keyboardShortcut: 'd' },
   play: async ({ canvas, userEvent, step }) => {
     if (!shouldRunInteractions) return;
     await step('输入框内不触发快捷键，离开后可切换', async () => {
       const input = canvas.getByRole('textbox', { name: '快捷键输入保护示例' });
-      await userEvent.type(input, 'd');
-      await expect(input).toHaveValue('d');
+      const keys = isApplePlatform() ? '{Meta>}{Shift>}L{/Shift}{/Meta}' : '{Control>}{Shift>}L{/Shift}{/Control}';
+      await userEvent.type(input, 'theme');
+      await expect(input).toHaveValue('theme');
+      await userEvent.keyboard(keys);
       await expect(canvas.getByRole('status')).toHaveTextContent('当前模式：light');
       // 点击按钮让焦点离开输入区域，再发送全局快捷键。
       await userEvent.click(canvas.getByRole('button', { name: '浅色' }));
-      await userEvent.keyboard('d');
-      await expect(canvas.getByRole('status')).toHaveTextContent('当前模式：dark');
+      await userEvent.keyboard(keys);
+      await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('当前模式：dark'));
     });
   },
+};
+
+export const DefaultShortcut: Story = {
+  play: async ({ canvas, userEvent }) => {
+    if (!shouldRunInteractions) return;
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, 'platform');
+    const root = canvas.getByRole('status').ownerDocument.documentElement;
+    try {
+      for (const platform of ['MacIntel', 'Win32', 'Linux x86_64']) {
+        Object.defineProperty(navigator, 'platform', { configurable: true, value: platform });
+        // 重新挂载快捷键监听，使平台映射来自本轮模拟环境。
+        await userEvent.click(canvas.getByRole('button', { name: '深色' }));
+        await userEvent.click(canvas.getByRole('button', { name: '浅色' }));
+        const modifiers = { metaKey: platform === 'MacIntel', ctrlKey: platform !== 'MacIntel', shiftKey: true };
+        const input = canvas.getByRole('textbox', { name: '快捷键输入保护示例' });
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'L', ...modifiers, bubbles: true }));
+        await expect(root).toHaveClass('light');
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'l', ...modifiers, shiftKey: false }));
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'L', ...modifiers, altKey: true }));
+        await expect(root).toHaveClass('light');
+        const event = new KeyboardEvent('keydown', { key: 'L', ...modifiers, cancelable: true });
+        window.dispatchEvent(event);
+        await waitFor(() => expect(root).toHaveClass('dark'));
+        await expect(event.defaultPrevented).toBe(true);
+      }
+    } finally {
+      if (descriptor) Object.defineProperty(navigator, 'platform', descriptor);
+      else Reflect.deleteProperty(navigator, 'platform');
+    }
+  },
+};
+
+export const ShortcutDisabled: Story = {
+  args: { keyboardShortcut: '' },
 };
 
 export const StorageSync: Story = {

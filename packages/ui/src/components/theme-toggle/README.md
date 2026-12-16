@@ -8,6 +8,16 @@
 <ThemeToggle animation="dots" />
 ```
 
+设置 `showShortcut` 后，图标右侧使用原生 HTML `<kbd>` 显示 Provider 的快捷键：
+
+```tsx
+<ThemeProvider>
+  <ThemeToggle showShortcut shortcutStyle={{ fontSize: '0.75rem', opacity: 0.8 }} />
+</ThemeProvider>
+```
+
+Provider 默认使用 `mod+shift+l`，Mac 显示 `⌘ ⇧ L`，Windows/Linux 显示 `Ctrl + Shift + L`；设置 `keyboardShortcut=""` 可关闭。显示快捷键时默认使用普通按钮尺寸；显式传入的 `size` 和 `title` 优先。迁移时同时复制 `lib/theme-shortcut.ts`，并让目标项目的 `useTheme` 返回 `keyboardShortcut`，展示与监听共用同一配置。
+
 `circle` 从按钮中心圆形扩散；`dots` 用 Canvas 绘制点阵幕布，从按钮向外铺开，切换主题后再从按钮向外消散，约 1.04 秒。
 设置了减少动态效果时直接切换；`circle` 在不支持 View Transition API 时也直接切换。
 动画期间忽略重复切换，结束后自动清理遮罩。图标继续使用现有 SVG。

@@ -1,7 +1,13 @@
 import { Channel, type ChannelHandler, type ChannelTransport } from 'storybook/internal/channels';
-import { MANAGER_THEME_CHANGED, PREVIEW_THEME_READY } from './events';
+import {
+  COLOR_THEME_CHANGED,
+  MANAGER_THEME_CHANGED,
+  PREVIEW_COLOR_THEME_READY,
+  PREVIEW_THEME_READY,
+} from './events';
 
 const messageKey = 'bad-ui/docs-theme-channel';
+const supportedEvents = [MANAGER_THEME_CHANGED, PREVIEW_THEME_READY, COLOR_THEME_CHANGED, PREVIEW_COLOR_THEME_READY];
 
 /** 为 Docs 与其嵌套 iframe 建立专用 channel，不替换 Storybook 自身的通道。 */
 export function createDocsThemeChannel(role: 'docs' | 'preview') {
@@ -27,7 +33,7 @@ export function createDocsThemeChannel(role: 'docs' | 'preview') {
     if (!allowedSource || message.data?.key !== messageKey) return;
     const event = message.data.event;
     // 只接受这条桥接链路支持的主题消息。
-    if (!event || ![MANAGER_THEME_CHANGED, PREVIEW_THEME_READY].includes(event.type)) return;
+    if (!event || !supportedEvents.includes(event.type)) return;
     if (typeof event.from !== 'string' || !Array.isArray(event.args)) return;
     handler?.(event);
   };

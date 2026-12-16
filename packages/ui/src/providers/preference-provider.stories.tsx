@@ -6,8 +6,7 @@ import { PreferenceProvider, usePreference } from './preference-provider';
 import { BASE_COLORS, COLOR_THEMES, RADIUS_OPTIONS, DEFAULT_PREFERENCE } from '../lib/preference';
 import { Button } from '../components/button';
 import { Input } from '../components/input';
-import { Field, FieldLabel, FieldGroup } from '../components/field';
-import { NativeSelect, NativeSelectOption } from '../components/native-select';
+import { Field, FieldLabel, FieldGroup, FieldSet, FieldLegend } from '../components/field';
 import { ToggleGroup, ToggleGroupItem } from '../components/toggle-group';
 import { prepareProviderEnvironment } from '../../.storybook/testing/provider-environment';
 import { dispatchStorageChange, mockStorageFailure } from '../../.storybook/testing/provider-mocks';
@@ -56,8 +55,42 @@ function ColorChoices<T extends string>({
   );
 }
 
-function PreferenceControls({ only }: { only?: PreferenceDimension }) {
+function RadiusChoices({ value, onChange }: { value: number; onChange: (radius: number) => void }) {
   const id = useId();
+  const options: number[] = RADIUS_OPTIONS.map((option) => option.value);
+  const isCustom = !options.includes(value);
+  if (isCustom) options.push(value);
+
+  return (
+    <FieldSet className="min-w-0 basis-full gap-2">
+      <FieldLegend variant="label">圆角</FieldLegend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((radius) => (
+          <label key={radius} className="relative cursor-pointer">
+            <input
+              className="peer sr-only"
+              type="radio"
+              name={id}
+              value={radius}
+              checked={value === radius}
+              onChange={() => onChange(radius)}
+            />
+            <span className="flex min-w-16 flex-col items-center gap-1.5 rounded-md border border-border px-2 py-1.5 text-xs tabular-nums hover:bg-muted/70 peer-checked:border-ring peer-checked:bg-muted peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background">
+              <span
+                aria-hidden="true"
+                className="h-8 w-11 border-2 border-foreground/60 bg-background"
+                style={{ borderRadius: `${radius}rem` }}
+              />
+              {radius}rem{isCustom && radius === value && '（自定义）'}
+            </span>
+          </label>
+        ))}
+      </div>
+    </FieldSet>
+  );
+}
+
+function PreferenceControls({ only }: { only?: PreferenceDimension }) {
   // 此处 theme 是 blue / neutral 等配色，不是 ThemeProvider 的 light / dark。
   const { baseColor, theme, radius, setBaseColor, setTheme, setRadius } = usePreference();
   return (
@@ -80,26 +113,7 @@ function PreferenceControls({ only }: { only?: PreferenceDimension }) {
             <ColorChoices label="配色" options={COLOR_THEMES} value={theme} onChange={setTheme} />
           </Field>
         )}
-        {(!only || only === 'radius') && (
-          <Field className="w-auto">
-            <FieldLabel htmlFor={`${id}-radius`}>圆角</FieldLabel>
-            <NativeSelect
-              id={`${id}-radius`}
-              value={radius}
-              onChange={(event) => setRadius(Number(event.currentTarget.value))}
-            >
-              {/* Provider 支持任意非负圆角；自定义默认值或存储值不在预设中时仍应正确显示。 */}
-              {!RADIUS_OPTIONS.some(({ value }) => value === radius) && (
-                <NativeSelectOption value={radius}>{radius}rem（自定义）</NativeSelectOption>
-              )}
-              {RADIUS_OPTIONS.map(({ value }) => (
-                <NativeSelectOption key={value} value={value}>
-                  {value}rem
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
-        )}
+        {(!only || only === 'radius') && <RadiusChoices value={radius} onChange={setRadius} />}
       </FieldGroup>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -142,6 +156,7 @@ const meta = {
     </PreferenceProvider>
   ),
   parameters: {
+    isolatedPreferenceProvider: true,
     docs: {
       story: { height: 620 },
       description: {
@@ -180,7 +195,7 @@ export const Default: Story = {
       await waitFor(() => expect(root).toHaveAttribute('data-base-color', 'neutral'));
       await userEvent.click(canvas.getByRole('button', { name: '基础色 Zinc' }));
       await userEvent.click(canvas.getByRole('button', { name: '配色 Blue' }));
-      await userEvent.selectOptions(canvas.getByRole('combobox', { name: '圆角' }), '1');
+      await userEvent.click(canvas.getByText('1rem', { exact: true }));
       await expect(canvas.getByRole('status')).toHaveTextContent('基础色：zinc；配色：blue；圆角：1rem');
       await waitFor(() => {
         expect(root).toHaveAttribute('data-base-color', 'zinc');
@@ -262,7 +277,8 @@ export const Radius: Story = {
     if (!shouldRunInteractions) return;
     const root = canvas.getByRole('status').ownerDocument.documentElement;
     for (const { value } of RADIUS_OPTIONS) {
-      await userEvent.selectOptions(canvas.getByRole('combobox', { name: '圆角' }), String(value));
+      await userEvent.click(canvas.getByText(`${value}rem`, { exact: true }));
+      await expect(canvas.getByRole('radio', { name: `${value}rem` })).toBeChecked();
       await waitFor(() => expect(root.style.getPropertyValue('--radius')).toBe(`${value}rem`));
       await expect(canvas.getByRole('status')).toHaveTextContent(`基础色：neutral；配色：neutral；圆角：${value}rem`);
     }
@@ -278,9 +294,8 @@ export const CustomRadius: Story = {
   },
   play: async ({ canvas, userEvent }) => {
     if (!shouldRunInteractions) return;
-    const select = canvas.getByRole('combobox', { name: '圆角' });
-    await expect(select).toHaveValue('0.875');
-    await userEvent.selectOptions(select, '0');
+    await expect(canvas.getByRole('radio', { name: '0.875rem（自定义）' })).toBeChecked();
+    await userEvent.click(canvas.getByText('0rem', { exact: true }));
     await expect(canvas.getByRole('status')).toHaveTextContent('圆角：0rem');
   },
 };
@@ -323,7 +338,7 @@ export const StorageWriteFailure: Story = {
   parameters: { storageFailure: 'setItem', docs: { description: { story: '保存失败不影响当前页面的偏好更新。' } } },
   play: async ({ canvas, userEvent }) => {
     if (!shouldRunInteractions) return;
-    await userEvent.selectOptions(canvas.getByRole('combobox', { name: '圆角' }), '1');
+    await userEvent.click(canvas.getByText('1rem', { exact: true }));
     await expect(canvas.getByRole('status')).toHaveTextContent('圆角：1rem');
     await expect(localStorage.getItem(storageKey)).toBeNull();
   },

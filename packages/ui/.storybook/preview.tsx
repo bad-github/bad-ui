@@ -3,6 +3,7 @@
 import type { Preview } from '@storybook/react-vite';
 import type { IndexEntry } from 'storybook/internal/types';
 import { withTheme } from './decorators/with-theme';
+import { withColorTheme } from './decorators/with-color-theme';
 import { ThemedDocsContainer } from './components/themed-docs-container';
 // 加载组件运行后的完整主题、页面配色和字体，保留 Vite 的样式热更新。
 import './styles.css';
@@ -18,7 +19,7 @@ const preview: SortedPreview = {
   // 为所有组件启用自动文档页，组件 meta 可覆盖这些标签。
   tags: ['autodocs'],
   // 复用组件库 Provider 和 ThemeToggle，并接收顶部工具栏发来的外围主题。
-  decorators: [withTheme],
+  decorators: [withTheme, withColorTheme],
   // 控制预览和插件行为，不作为组件 props 传入。
   parameters: {
     options: {

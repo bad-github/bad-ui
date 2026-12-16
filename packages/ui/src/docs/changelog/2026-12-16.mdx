@@ -1,0 +1,45 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Development/Changelog/2026-12-16" />
+
+# 2026-12-16 · v0.0.7 · 主题切换与 Storybook 配色预览
+
+## 主题切换
+
+- `ThemeProvider` 默认启用 `mod+shift+l` 快捷键。Mac 使用 Command + Shift + L，Windows/Linux 使用 Ctrl + Shift + L；`keyboardShortcut=""` 可关闭。
+- 快捷键匹配完整的修饰键组合，忽略输入区域、输入法组合、长按重复和已处理的事件。匹配成功后阻止默认按键行为。
+- `useTheme()` 公开当前 `keyboardShortcut` 配置，供按钮展示与快捷键监听共同使用。
+- `ThemeToggle` 的图标显示当前实际主题，浅色显示太阳，深色显示月亮；默认 `title` 和显式 `aria-label` 提示切换目标，系统配色变化时同步更新。外部传入的同名属性优先。
+- 新增 `showShortcut`，默认关闭。开启后在图标右侧使用原生 HTML `kbd` 显示平台对应快捷键，按钮按内容宽度收缩，默认使用普通按钮尺寸。新增 `shortcutStyle` 单独设置快捷键内联样式，提供 `aria-keyshortcuts`。
+- 显示快捷键时，默认悬停提示和无障碍名称同时包含组合键。
+- `ThemeToggle` Story 提供快捷键隐藏、显示及自定义样式示例；`ThemeProvider` 示例统一使用默认组合键，并覆盖 Mac、Windows 和 Linux 的按键映射。
+
+## Storybook 配色预览
+
+- 顶部工具栏新增组件配色选择器，复用 Storybook 的下拉交互，展示全部 10 套配色的色块与名称。Neutral 默认状态仅显示图标，支持重置。
+- 配色应用于 Canvas 与 Docs 内的示例 iframe。跨 Story 和刷新后恢复选择，已打开的 Docs 示例同步换色，随后加载的示例接收当前配色。
+- 使用 Storybook 专用存储键和消息通道同步配色；`PreferenceProvider` 的专用 Story 继续由自身控件管理外观。
+- 外围深浅模式工具改用太阳和月亮图标，图标显示当前模式。
+
+## 外观偏好与滚动条
+
+- `RADIUS_OPTIONS` 新增 `0.375rem`，共提供 7 档预设。
+- `PreferenceProvider` 相关 Story 的圆角选择改为平铺单选组，每档直接展示对应形状；非预设的自定义圆角也显示为当前选项。预设目录和主题文档同步更新。
+- 自定义滚动条新增 `--bad-scrollbar-thumb-min-size`，默认 `2rem`，用于设置 WebKit 纵向滑块的最小高度及横向滑块的最小宽度。标准滚动条回退的滑块长度由浏览器决定。
+
+## 升级说明
+
+- 默认快捷键由关闭改为启用。应用升级后如需自行管理全局快捷键，可传入 `keyboardShortcut=""`。
+- 单独迁移 `ThemeToggle` 时需同时复制 `lib/theme-shortcut.ts`，并让目标项目的 `useTheme()` 提供 `keyboardShortcut`。具体接入见组件目录中的迁移说明。
+- 图表系列仍使用现有 `--chart-*` 变量，各配色共用这些系列颜色。
+
+## 发布说明
+
+- `@badnpm/ui` 版本由 `0.0.6` 更新为 `0.0.7`。
+- npm 状态为**待发布**，Storybook 状态为**待部署**。
+
+## 验证
+
+- ThemeToggle、ThemeProvider、PreferenceProvider 与 Preference 预设目录共 32 项 Storybook 测试通过，包含交互及无障碍检查。
+- TypeScript 类型检查、组件包生产构建及 Storybook 生产构建通过，新增日期页面已纳入文档构建。
+- 组件包构建存在 Recharts 循环依赖警告，产物正常生成。

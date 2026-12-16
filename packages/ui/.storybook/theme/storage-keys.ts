@@ -3,4 +3,5 @@
 export const themeStorageKeys = {
   manager: 'bad-ui:storybook:manager-theme',
   preview: 'bad-ui:storybook:theme',
+  colorTheme: 'bad-ui:storybook:color-theme',
 } as const;

@@ -6,6 +6,7 @@ import { ThemeToggleBackup } from './theme-toggle-backup';
 import type { ThemeToggleProps } from './index';
 import { ThemeProvider, useTheme } from '../../providers/theme-provider';
 import { prepareProviderEnvironment } from '../../../.storybook/testing/provider-environment';
+import { isApplePlatform, parseThemeShortcut } from '../../lib/theme-shortcut';
 
 const storageKey = 'bad-ui:storybook:demo:theme-toggle';
 
@@ -34,11 +35,13 @@ const meta = {
     docs: {
       description: {
         component:
-          '依赖 ThemeProvider，通过点击切换深浅主题。调用方 onClick 先执行，可通过 preventDefault() 取消本次切换。图标按钮通过隐藏文本提供可访问名称。',
+          '依赖 ThemeProvider，通过点击切换深浅主题。调用方 onClick 先执行，可通过 preventDefault() 取消本次切换。图标按钮通过 aria-label 提供可访问名称。',
       },
     },
   },
   argTypes: {
+    showShortcut: { control: 'boolean', description: '在图标右侧显示 Provider 配置的快捷键。' },
+    shortcutStyle: { control: 'object', description: '仅应用于原生 kbd 元素的内联样式。' },
     animation: {
       control: 'select',
       options: ['none', 'circle', 'dots'],
@@ -57,28 +60,91 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas, userEvent, args, step }) => {
     if (!shouldRunInteractions) return;
-    await step('按钮名称随切换目标更新，点击回调和存储正常', async () => {
+    await step('图标显示当前主题，按钮名称提示切换目标', async () => {
+      await expect(canvas.getByRole('button', { name: '切换到深色主题' })).toHaveAttribute('title', '切换到深色主题');
       await userEvent.click(canvas.getByRole('button', { name: '切换到深色主题' }));
       await expect(args.onClick).toHaveBeenCalled();
       // 原生 CSS 入场动画从透明开始，等待图标实际可见后再断言。
       await waitFor(() =>
-        expect(canvas.getByRole('button', { name: '切换到浅色主题' }).querySelector('.theme-toggle__sun')).toBeVisible()
+        expect(canvas.getByRole('button', { name: '切换到浅色主题' }).querySelector('.theme-toggle__moon')).toBeVisible()
       );
       await expect(
-        canvas.getByRole('button', { name: '切换到浅色主题' }).querySelector('.theme-toggle__moon')
+        canvas.getByRole('button', { name: '切换到浅色主题' }).querySelector('.theme-toggle__sun')
       ).not.toBeVisible();
       await expect(canvas.getByRole('status')).toHaveTextContent('当前主题：dark');
+      await waitFor(() =>
+        expect(canvas.getByRole('button', { name: '切换到浅色主题' })).toHaveAttribute('title', '切换到浅色主题')
+      );
       await expect(localStorage.getItem(storageKey)).toBe('dark');
       await waitFor(() => expect(document.documentElement).not.toHaveAttribute('data-theme-toggle-transition'), {
         timeout: 3000,
       });
       await userEvent.click(canvas.getByRole('button', { name: '切换到浅色主题' }));
       await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('当前主题：light'));
+      await waitFor(() =>
+        expect(canvas.getByRole('button', { name: '切换到深色主题' })).toHaveAttribute('title', '切换到深色主题')
+      );
+      await waitFor(() =>
+        expect(canvas.getByRole('button', { name: '切换到深色主题' }).querySelector('.theme-toggle__sun')).toBeVisible()
+      );
+      await expect(
+        canvas.getByRole('button', { name: '切换到深色主题' }).querySelector('.theme-toggle__moon')
+      ).not.toBeVisible();
       await waitFor(() => expect(document.documentElement).not.toHaveAttribute('data-theme-toggle-transition'), {
         timeout: 3000,
       });
     });
   },
+};
+
+export const WithShortcut: Story = {
+  args: { showShortcut: true },
+  render: (args) => (
+    <ThemeProvider defaultTheme="light" storageKey={storageKey}>
+      <ToggleExample {...args} />
+    </ThemeProvider>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    if (!shouldRunInteractions) return;
+    const button = canvas.getByRole('button', { name: /^切换到深色主题/ });
+    const shortcut = parseThemeShortcut('mod+shift+l')!;
+    await expect(button.querySelector('kbd')).toHaveTextContent(shortcut.label);
+    await expect(button).toHaveAttribute('aria-keyshortcuts', shortcut.aria);
+    await expect(button).toHaveAttribute('title', `切换到深色主题（${shortcut.label}）`);
+    await expect(button).toHaveAttribute('data-theme-toggle-size', 'default');
+    await expect(button.getBoundingClientRect().width).toBeLessThan(button.parentElement!.getBoundingClientRect().width);
+    await userEvent.click(button);
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('当前主题：dark'));
+    await waitFor(() =>
+      expect(canvas.getByRole('button', { name: /^切换到浅色主题/ })).toHaveAttribute('title', `切换到浅色主题（${shortcut.label}）`)
+    );
+    await userEvent.keyboard(isApplePlatform() ? '{Meta>}{Shift>}L{/Shift}{/Meta}' : '{Control>}{Shift>}L{/Shift}{/Control}');
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('当前主题：light'));
+  },
+};
+
+export const ShortcutHidden: Story = {
+  args: { showShortcut: false },
+  render: WithShortcut.render,
+  play: async ({ canvas, userEvent }) => {
+    if (!shouldRunInteractions) return;
+    const button = canvas.getByRole('button', { name: '切换到深色主题' });
+    await expect(button.querySelector('kbd')).toBeNull();
+    await expect(button).toHaveAttribute('aria-keyshortcuts', parseThemeShortcut('mod+shift+l')!.aria);
+    await expect(button).toHaveAttribute('data-theme-toggle-size', 'icon');
+    await userEvent.click(button);
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('当前主题：dark'));
+    await userEvent.keyboard(isApplePlatform() ? '{Meta>}{Shift>}L{/Shift}{/Meta}' : '{Control>}{Shift>}L{/Shift}{/Control}');
+    await waitFor(() => expect(canvas.getByRole('status')).toHaveTextContent('当前主题：light'));
+  },
+};
+
+export const ShortcutStyle: Story = {
+  args: {
+    showShortcut: true,
+    shortcutStyle: { fontSize: '0.75rem', border: '1px solid currentColor', borderRadius: '0.25rem', padding: '0.125rem 0.25rem' },
+  },
+  render: WithShortcut.render,
 };
 
 export const Circle: Story = {

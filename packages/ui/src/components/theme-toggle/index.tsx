@@ -1,27 +1,45 @@
 'use client';
 
-import type { ComponentProps } from 'react';
+import type { ComponentProps, CSSProperties } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Button } from '../button';
 import { useConfig } from '../../providers/config-provider';
 import { useTheme } from '../../providers/theme-provider';
+import { useHydrated } from '../../hooks/use-hydrated';
+import { parseThemeShortcut } from '../../lib/theme-shortcut';
 import { MoonIcon, SunIcon } from './icons';
 import { animateThemeChange, type ThemeToggleAnimation } from './theme-animation';
 
 type ThemeToggleProps = Omit<ComponentProps<typeof Button>, 'children'> & {
   /** 主题切换动画，默认为 none；circle 为圆形扩散，dots 为点阵扩散。 */
   animation?: ThemeToggleAnimation;
+  /** 在图标右侧显示 ThemeProvider 配置的快捷键，默认关闭。 */
+  showShortcut?: boolean;
+  /** 仅设置快捷键文本的原生内联样式。 */
+  shortcutStyle?: CSSProperties;
   /** 切换到深色模式的无障碍文案，默认为“切换到深色主题”。 */
   darkLabel?: string;
   /** 切换到浅色模式的无障碍文案，默认为“切换到浅色主题”。 */
   lightLabel?: string;
 };
 
+function subscribeThemeClass(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  return () => observer.disconnect();
+}
+
+const getDarkSnapshot = () => document.documentElement.classList.contains('dark');
+const getServerDarkSnapshot = () => false;
+
 function ThemeToggle({
   animation = 'none',
+  showShortcut = false,
+  shortcutStyle,
   darkLabel: darkLabelProp,
   lightLabel: lightLabelProp,
   variant = 'outline',
-  size = 'icon',
+  size: sizeProp,
   title: titleProp,
   disabled,
   className,
@@ -31,14 +49,25 @@ function ThemeToggle({
   const config = useConfig();
   const darkLabel = darkLabelProp ?? config.locale.themeToggle.darkLabel;
   const lightLabel = lightLabelProp ?? config.locale.themeToggle.lightLabel;
-  const title = titleProp ?? config.locale.themeToggle.title;
-  const { toggleTheme } = useTheme();
+  // 与图标共用根节点的实际模式，包含 system 随系统配色变化的情况。
+  const isDark = useSyncExternalStore(subscribeThemeClass, getDarkSnapshot, getServerDarkSnapshot);
+  const { toggleTheme, keyboardShortcut } = useTheme();
+  const hydrated = useHydrated();
+  const shortcut = parseThemeShortcut(keyboardShortcut, hydrated ? undefined : false);
+  const shortcutLabel = shortcut?.label;
+  const visibleShortcut = showShortcut && shortcutLabel;
+  const size = sizeProp ?? (visibleShortcut ? 'default' : 'icon');
+  const actionLabel = isDark ? lightLabel : darkLabel;
+  const accessibleLabel = visibleShortcut ? `${actionLabel} ${shortcutLabel}` : actionLabel;
+  const title = titleProp ?? (visibleShortcut ? `${actionLabel}（${shortcutLabel}）` : actionLabel);
   return (
     <Button
       type="button"
       variant={variant}
       size={size}
       title={title}
+      aria-label={accessibleLabel}
+      aria-keyshortcuts={shortcut?.aria}
       {...props}
       disabled={disabled ?? config.disabled}
       data-theme-toggle-size={size}
@@ -57,9 +86,9 @@ function ThemeToggle({
     >
       <MoonIcon data-icon="inline-start" aria-hidden="true" className="theme-toggle__icon theme-toggle__moon" />
       <SunIcon data-icon="inline-start" aria-hidden="true" className="theme-toggle__icon theme-toggle__sun" />
-      {/* 通过原生 CSS 随 .dark 切换图标与可访问文字，避免重复维护主题状态。 */}
-      <span className="theme-toggle__label theme-toggle__dark-label">{darkLabel}</span>
-      <span className="theme-toggle__label theme-toggle__light-label">{lightLabel}</span>
+      {visibleShortcut && (
+        <kbd className="theme-toggle__shortcut" style={shortcutStyle} aria-hidden="true">{shortcutLabel}</kbd>
+      )}
     </Button>
   );
 }

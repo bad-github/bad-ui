@@ -60,7 +60,7 @@ function PreferenceCatalog() {
           <h3 className="font-semibold">圆角</h3>
           <p className="text-sm text-muted-foreground">以 rem 为单位，从直角到柔和圆角。</p>
         </div>
-        <ul aria-label="圆角预设" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <ul aria-label="圆角预设" className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-7">
           {RADIUS_OPTIONS.map((option) => (
             <li key={option.value} className="flex flex-col gap-3">
               <div

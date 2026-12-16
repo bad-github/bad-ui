@@ -4,6 +4,7 @@ import { createContext, useState, useCallback, useLayoutEffect, useEffect, useMe
 import type { ReactNode } from 'react';
 
 import { useHydrated } from '@badnpm/ui/hooks/use-hydrated';
+import { parseThemeShortcut } from '../lib/theme-shortcut';
 
 type Theme = 'dark' | 'light' | 'system';
 type ResolvedTheme = 'dark' | 'light';
@@ -16,12 +17,13 @@ type ThemeProviderProps = {
   storageKey?: string;
   /** 切换主题时是否短暂禁用全页 CSS transition，让新配色立即生效。默认为 true。 */
   disableTransitionOnChange?: boolean;
-  /** 切换深浅主题的全局单键快捷键，使用 KeyboardEvent.key（如 'd' 或 'F8'），忽略大小写。省略时关闭。 */
+  /** 默认 mod+shift+l，mod 在 Mac 对应 Command，其他平台对应 Control；空字符串关闭。 */
   keyboardShortcut?: string;
 };
 
 type ThemeProviderState = {
   theme: Theme;
+  keyboardShortcut?: string;
   setTheme: (theme: Theme) => void;
   /** 根据当前实际配色切换深浅模式，切换后停止跟随系统。 */
   toggleTheme: () => void;
@@ -123,7 +125,7 @@ export function ThemeProvider({
   defaultTheme = 'system',
   storageKey = 'bad-ui:theme',
   disableTransitionOnChange = true,
-  keyboardShortcut,
+  keyboardShortcut = 'mod+shift+l',
 }: ThemeProviderProps) {
   const hydrated = useHydrated();
   const [storedTheme, setThemeState] = useState<Theme>(() => readTheme(storageKey, defaultTheme));
@@ -169,7 +171,8 @@ export function ThemeProvider({
   useEffect(() => {
     if (!hydrated || !keyboardShortcut) return;
 
-    const shortcutKey = keyboardShortcut.toLowerCase();
+    const shortcut = parseThemeShortcut(keyboardShortcut);
+    if (!shortcut) return;
 
     // 忽略已处理事件、输入法组合和长按重复。
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -177,18 +180,16 @@ export function ThemeProvider({
         return;
       }
 
-      if (event.metaKey || event.ctrlKey || event.altKey) {
-        return;
-      }
-
       if (isEditableTarget(event.target)) {
         return;
       }
 
-      if (event.key.toLowerCase() !== shortcutKey) {
+      if (event.key.toLowerCase() !== shortcut.key || event.ctrlKey !== shortcut.ctrl ||
+          event.metaKey !== shortcut.meta || event.altKey !== shortcut.alt || event.shiftKey !== shortcut.shift) {
         return;
       }
 
+      event.preventDefault();
       toggleTheme();
     };
 
@@ -233,8 +234,9 @@ export function ThemeProvider({
       theme,
       setTheme,
       toggleTheme,
+      keyboardShortcut,
     }),
-    [theme, setTheme, toggleTheme]
+    [theme, setTheme, toggleTheme, keyboardShortcut]
   );
 
   return <ThemeProviderContext.Provider value={value}>{children}</ThemeProviderContext.Provider>;

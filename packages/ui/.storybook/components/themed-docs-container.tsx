@@ -3,7 +3,14 @@ import type { PropsWithChildren } from 'react';
 import { DocsContainer, type DocsContainerProps } from '@storybook/addon-docs/blocks';
 import { themes } from 'storybook/theming';
 import { readManagerTheme } from '../manager/theme-storage';
-import { MANAGER_THEME_CHANGED, PREVIEW_THEME_READY, type ManagerThemeMessage } from '../theme/events';
+import { readColorTheme, resolveColorTheme } from '../theme/color-theme';
+import {
+  COLOR_THEME_CHANGED,
+  MANAGER_THEME_CHANGED,
+  PREVIEW_COLOR_THEME_READY,
+  PREVIEW_THEME_READY,
+  type ManagerThemeMessage,
+} from '../theme/events';
 import { createDocsThemeChannel } from '../theme/docs-channel';
 import './docs-scrollbar.css';
 
@@ -26,6 +33,7 @@ export function ThemedDocsContainer({ children, context }: PropsWithChildren<Doc
   useLayoutEffect(() => {
     const bridge = createDocsThemeChannel('docs');
     let currentTheme = readManagerTheme();
+    let currentColorTheme = readColorTheme();
     const handleTheme = (message: ManagerThemeMessage) => {
       if (message.theme !== 'light' && message.theme !== 'dark') return;
       currentTheme = message.theme;
@@ -36,11 +44,24 @@ export function ThemedDocsContainer({ children, context }: PropsWithChildren<Doc
     const handleReady = () => {
       bridge.channel.emit(MANAGER_THEME_CHANGED, { theme: currentTheme, initial: true });
     };
+    const handleColorTheme = (value: unknown) => {
+      const colorTheme = resolveColorTheme(value);
+      if (colorTheme === undefined) return;
+      currentColorTheme = colorTheme;
+      bridge.channel.emit(COLOR_THEME_CHANGED, currentColorTheme);
+    };
+    const handleColorThemeReady = () => {
+      bridge.channel.emit(COLOR_THEME_CHANGED, currentColorTheme);
+    };
     // 只更新官方容器的 theme prop，保留文档内容和示例 iframe，不要求 Storybook 重绘 Docs。
     context.channel.on(MANAGER_THEME_CHANGED, handleTheme);
+    context.channel.on(COLOR_THEME_CHANGED, handleColorTheme);
     bridge.channel.on(PREVIEW_THEME_READY, handleReady);
+    bridge.channel.on(PREVIEW_COLOR_THEME_READY, handleColorThemeReady);
+    context.channel.emit(PREVIEW_COLOR_THEME_READY);
     return () => {
       context.channel.off(MANAGER_THEME_CHANGED, handleTheme);
+      context.channel.off(COLOR_THEME_CHANGED, handleColorTheme);
       bridge.dispose();
     };
   }, [context]);
